@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tính khối lượng bê tông</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="khung">
+    <h1>Tính khối lượng bê tông</h1>
+    <p class="mota">Nhập từng cấu kiện, chương trình sẽ cộng tổng khối lượng.</p>
+
+    <label for="ten">Tên cấu kiện</label>
+    <input type="text" id="ten" placeholder="Ví dụ: Dầm D1">
+
+    <label for="dai">Chiều dài (m)</label>
+    <input type="number" id="dai" placeholder="Ví dụ: 5">
+
+    <label for="rong">Chiều rộng (m)</label>
+    <input type="number" id="rong" placeholder="Ví dụ: 0.3">
+
+    <label for="cao">Chiều cao (m)</label>
+    <input type="number" id="cao" placeholder="Ví dụ: 0.5">
+
+    <label for="soluong">Số lượng cấu kiện</label>
+    <input type="number" id="soluong" placeholder="Ví dụ: 10">
+
+    <button id="nutThem">Thêm vào danh sách</button>
+    <p id="thongbao"></p>
+  </div>
+
+  <div class="khung">
+    <h2>Danh sách cấu kiện</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>STT</th>
+          <th>Tên</th>
+          <th>Dài (m)</th>
+          <th>Rộng (m)</th>
+          <th>Cao (m)</th>
+          <th>SL</th>
+          <th>Khối lượng (m³)</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="thanBang"></tbody>
+    </table>
+    <p id="tong">Tổng khối lượng: 0.00 m³</p>
+    <button id="nutXuat">Xuất file Excel (.xlsx)</button>
+    <button id="nutXoaHet" class="phu">Xóa toàn bộ danh sách</button>
+  </div>
+
+  <script src="xlsx.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
