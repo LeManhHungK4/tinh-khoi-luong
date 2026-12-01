@@ -4,7 +4,7 @@
 // (ô là số hoặc chữ), và trả về nội dung file .xlsx.
 // Tham số tieuDe: số hàng đầu cần in đậm (ví dụ 1 = chỉ hàng đầu), hangDam: danh sách chỉ số hàng khác cũng in đậm.
 
-function taoXlsx(hang, hangDam) {
+function taoXlsx(hang, hangDam, doRong) {
   hangDam = hangDam || [0];
   const enc = new TextEncoder();
 
@@ -40,11 +40,22 @@ function taoXlsx(hang, hangDam) {
     duLieu += '<row r="' + (r + 1) + '">' + cacO + "</row>";
   }
 
+  // Độ rộng cột: mặc định cho bảng 7 cột của tool bê tông, hoặc tùy chỉnh qua tham số doRong
+  let cotRong = "";
+  if (doRong && doRong.length > 0) {
+    for (let i = 0; i < doRong.length; i++) {
+      cotRong += '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + doRong[i] + '" customWidth="1"/>';
+    }
+  } else {
+    cotRong =
+      '<col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/>' +
+      '<col min="3" max="6" width="12" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/>';
+  }
+
   const sheet =
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
-    '<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="22" customWidth="1"/>' +
-    '<col min="3" max="6" width="12" customWidth="1"/><col min="7" max="7" width="20" customWidth="1"/></cols>' +
+    "<cols>" + cotRong + "</cols>" +
     "<sheetData>" + duLieu + "</sheetData></worksheet>";
 
   const cacFile = [
