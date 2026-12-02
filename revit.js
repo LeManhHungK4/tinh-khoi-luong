@@ -30,14 +30,14 @@ function chuanHoa(d) {
     x.dientich_m2 = so(c.dientich_m2 !== undefined ? c.dientich_m2 : c.dien_tich_m2);
     x.dai_m = so(c.dai_m !== undefined ? c.dai_m : c.chieu_dai_m);
     x.vl = Array.isArray(c.vat_lieu) ? c.vat_lieu.map(function (v) { return v.vat_lieu; }).join(" ") : "";
-    // cột: tiết diện đọc từ tên loại "C500x500", chiều cao = chiều cao tầng
-    if (x.nhom === "Cột" && !x.cao_m && !x.b_m) {
+    // cột: tiết diện đọc từ tên loại "C500x500"; chiều cao lấy từ file, nếu thiếu thì lấy chiều cao tầng
+    if (x.nhom === "Cột") {
       const m = x.loai.match(/(\d+)\s*[xX×]\s*(\d+)/);
-      if (m && chieuCaoTang[x.tang]) {
+      if (m && !x.b_m) {
         x.b_m = Number(m[1]) / 1000;
         x.h_m = Number(m[2]) / 1000;
-        x.cao_m = chieuCaoTang[x.tang];
       }
+      if (!x.cao_m && chieuCaoTang[x.tang]) x.cao_m = chieuCaoTang[x.tang];
     }
     return x;
   });
@@ -108,7 +108,9 @@ function vanKhuon(c) {
 
 // Tên tầng để hiển thị: cột chạy qua nhiều tầng thì ghi "Tầng 1 → Mái"
 function tenTang(c) {
-  if (c.tang_cuoi && c.tang_dau && c.tang_cuoi !== c.tang_dau) return c.tang_dau + " → " + c.tang_cuoi;
+  // chỉ ghi mũi tên khi cột vượt quá 1 tầng (đỉnh không phải tầng ngay trên chân)
+  if (c.tang_cuoi && c.tang_dau && viTri(THU_TU_TANG, c.tang_cuoi) - viTri(THU_TU_TANG, c.tang_dau) > 1)
+    return c.tang_dau + " → " + c.tang_cuoi;
   return c.tang;
 }
 
