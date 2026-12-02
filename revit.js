@@ -1,17 +1,62 @@
 // ===== Phần 1: các hàm xử lý dữ liệu (không đụng tới giao diện) =====
 
-const THU_TU_NHOM = ["Dầm", "Cột", "Sàn", "Tường"];
-const THU_TU_TANG = ["Cốt sân", "Tầng 1", "Tầng 2", "Mái"];
+const THU_TU_NHOM = ["Dầm", "Dầm, giằng", "Cột", "Móng", "Sàn", "Tường", "Cửa đi", "Cửa sổ"];
+let THU_TU_TANG = ["Móng", "Cốt sân", "Tầng 1", "Tầng 2", "Tầng 3", "Tầng 4", "Tầng 5", "Mái"];
+
+// Đưa dữ liệu về một dạng chung. Hiểu được 2 kiểu file:
+//  - kiểu cũ: thetich_m3, dientich_m2, dai_m
+//  - kiểu mới: the_tich_m3, dien_tich_m2, chieu_dai_m, vat_lieu[], danh sách tầng có cao độ
+// Trường nào đã có thì giữ nguyên, trường nào thiếu thì tự điền; không bao giờ để ra NaN.
+function chuanHoa(d) {
+  const so = function (x) { const n = Number(x); return isFinite(n) ? n : 0; };
+
+  // thứ tự tầng và chiều cao từng tầng (nếu file có cao độ)
+  const chieuCaoTang = {};
+  if (Array.isArray(d.tang) && d.tang.length > 0 && typeof d.tang[0] === "object") {
+    const ds = d.tang.slice().sort(function (a, b) { return a.cao_do_m - b.cao_do_m; });
+    THU_TU_TANG = ds.map(function (t) { return t.ten; });
+    for (let i = 0; i < ds.length; i++) {
+      // chiều cao tầng = cao độ tầng trên - cao độ tầng này (tầng trên cùng: không có)
+      if (i + 1 < ds.length) chieuCaoTang[ds[i].ten] = ds[i + 1].cao_do_m - ds[i].cao_do_m;
+    }
+  }
+
+  const kq = (d.cau_kien || []).map(function (c) {
+    const x = Object.assign({}, c);
+    x.loai = String(c.loai || "");
+    x.nhom = String(c.nhom || "Khác");
+    x.tang = String(c.tang || "");
+    x.thetich_m3 = so(c.thetich_m3 !== undefined ? c.thetich_m3 : c.the_tich_m3);
+    x.dientich_m2 = so(c.dientich_m2 !== undefined ? c.dientich_m2 : c.dien_tich_m2);
+    x.dai_m = so(c.dai_m !== undefined ? c.dai_m : c.chieu_dai_m);
+    x.vl = Array.isArray(c.vat_lieu) ? c.vat_lieu.map(function (v) { return v.vat_lieu; }).join(" ") : "";
+    // cột: tiết diện đọc từ tên loại "C500x500", chiều cao = chiều cao tầng
+    if (x.nhom === "Cột" && !x.cao_m && !x.b_m) {
+      const m = x.loai.match(/(\d+)\s*[xX×]\s*(\d+)/);
+      if (m && chieuCaoTang[x.tang]) {
+        x.b_m = Number(m[1]) / 1000;
+        x.h_m = Number(m[2]) / 1000;
+        x.cao_m = chieuCaoTang[x.tang];
+      }
+    }
+    return x;
+  });
+  return Object.assign({}, d, {
+    nguon: d.nguon || d.phan_mem || "Revit",
+    thoi_diem: d.thoi_diem || d.xuat_luc,
+    cau_kien: kq,
+  });
+}
 
 // Thể tích "tính tay" để đối chiếu với số Revit. Trả về null nếu không tính được.
 function thetichTinhTay(c) {
-  if (c.nhom === "Dầm") {
+  if (c.nhom.indexOf("Dầm") === 0) {
     // tên loại có dạng "... 300x850": rộng x cao (mm)
     const m = c.loai.match(/(\d+)\s*[xX×]\s*(\d+)/);
     if (m) return (Number(m[1]) / 1000) * (Number(m[2]) / 1000) * c.dai_m;
   }
   if (c.nhom === "Cột" && c.b_m && c.h_m && c.cao_m) {
-    // cột: rộng x cao tiết diện x chiều cao từ chân cột đến đỉnh cột
+    // cỹt: rộng x cao tiết diện x chiều cao từ chân cột đến đỉnh cột
     return c.b_m * c.h_m * c.cao_m;
   }
   if (c.nhom === "Sàn") {
@@ -22,7 +67,7 @@ function thetichTinhTay(c) {
   return null;
 }
 
-// Tên tầng để hiển thị: cột chạy qua nhiều tầng thì ghi "Tầng 1 → Mái"
+// Tên tầng để hiển thị: cỹt chạy qua nhiều tầng thì ghi "Tầng 1 → Mái"
 function tenTang(c) {
   if (c.tang_cuoi && c.tang_dau && c.tang_cuoi !== c.tang_dau) return c.tang_dau + " → " + c.tang_cuoi;
   return c.tang;
@@ -34,7 +79,7 @@ function locCauKien(ds, bo) {
     if (bo.nhom !== "all" && c.nhom !== bo.nhom) return false;
     if (bo.tang !== "all" && c.tang !== bo.tang) return false;
     if (bo.chiKetCau && bo.tuKhoa.length > 0) {
-      const ten = c.loai.toLowerCase();
+      const ten = (c.loai + " " + (c.vl || "")).toLowerCase();
       const coKhoa = bo.tuKhoa.some(function (k) { return ten.indexOf(k) >= 0; });
       if (!coKhoa) return false;
     }
@@ -155,8 +200,8 @@ function ve() {
   const tong = tongTheoNhom(dong);
   let lonNhat = 0;
   for (const k in tong) if (tong[k] > lonNhat) lonNhat = tong[k];
-  for (const nhom of THU_TU_NHOM) {
-    if (tong[nhom] === undefined) continue;
+  const cacNhom = Object.keys(tong).sort(function (a, b) { return viTri(THU_TU_NHOM, a) - viTri(THU_TU_NHOM, b); });
+  for (const nhom of cacNhom) {
     const hang = document.createElement("div");
     hang.className = "cot";
     const ten = document.createElement("span");
@@ -287,7 +332,7 @@ function docFile(sukien) {
     try {
       const d = JSON.parse(doc.result);
       if (!d || !Array.isArray(d.cau_kien)) throw new Error("sai định dạng");
-      duLieu = d;
+      duLieu = chuanHoa(d);
       thongbao.textContent = "";
       napBoLoc();
       ve();
@@ -299,7 +344,7 @@ function docFile(sukien) {
 }
 
 if (typeof document !== "undefined") {
-  if (typeof DU_LIEU_REVIT !== "undefined") duLieu = DU_LIEU_REVIT;
+  if (typeof DU_LIEU_REVIT !== "undefined") duLieu = chuanHoa(DU_LIEU_REVIT);
   napBoLoc();
   for (const id of ["chonNhom", "chonTang", "chiKetCau"]) document.getElementById(id).addEventListener("change", ve);
   document.getElementById("tuKhoa").addEventListener("input", ve);
@@ -308,4 +353,4 @@ if (typeof document !== "undefined") {
   ve();
 }
 
-if (typeof module !== "undefined") module.exports = { thetichTinhTay, locCauKien, gomNhom, lechPhanTram, tongTheoNhom };
+if (typeof module !== "undefined") module.exports = { chuanHoa, thetichTinhTay, locCauKien, gomNhom, lechPhanTram, tongTheoNhom };

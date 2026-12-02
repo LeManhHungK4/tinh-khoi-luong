@@ -25,7 +25,7 @@
         </div>
         <div>
           <label for="tuKhoa">Từ khóa nhận bê tông kết cấu</label>
-          <input type="text" id="tuKhoa" value="BTCT, Concrete">
+          <input type="text" id="tuKhoa" value="BTCT, Concrete, Bê tông">
         </div>
       </div>
       <label class="ngang"><input type="checkbox" id="chiKetCau" checked> Chỉ tính bê tông kết cấu (bỏ sân, vỉa hè, đường nhựa, tường gạch...)</label>
@@ -59,7 +59,7 @@
           <tbody id="thanBang"></tbody>
         </table>
       </div>
-      <p class="phu">V tính tay: dầm = rộng × cao × dài (đọc từ tên loại), sàn = diện tích × chiều dày (đọc từ tên loại). Dòng tô đỏ lệch hơn 10%. Cột = rộng × cao tiết diện × chiều cao từ chân đến đỉnh cột (cột chạy qua nhiều tầng được ghi "Tầng 1 → Mái"). Tường chưa đối chiếu được.</p>
+      <p class="phu">V tính tay: dầm = rộng × cao × dài (đọc từ tên loại), sàn = diện tích × chiều dày (đọc từ tên loại). Dòng tô đỏ lệch hơn 10%. Cột = rộng × cao tiết diện × chiều cao từ chân đến đỉnh cột (cột chạy qua nhiều tầng được ghi "Tầng 1 → Mái"). Dầm lệch nhiều so với tính tay vì Revit trừ phần dầm chìm trong sàn (dầm 300x600 dưới sàn dày 120 chỉ tính cao 480). Móng và tường chưa đối chiếu được.</p>
       <button id="nutXuat">Xuất file Excel (.xlsx)</button>
       <p id="thongbao"></p>
     </div>
