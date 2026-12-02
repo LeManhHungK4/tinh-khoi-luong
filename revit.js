@@ -56,7 +56,7 @@ function thetichTinhTay(c) {
     if (m) return (Number(m[1]) / 1000) * (Number(m[2]) / 1000) * c.dai_m;
   }
   if (c.nhom === "Cột" && c.b_m && c.h_m && c.cao_m) {
-    // cỹt: rộng x cao tiết diện x chiều cao từ chân cột đến đỉnh cột
+    // cột: rộng x cao tiết diện x chiều cao từ chân cột đến đỉnh cột
     return c.b_m * c.h_m * c.cao_m;
   }
   if (c.nhom === "Sàn") {
@@ -67,7 +67,46 @@ function thetichTinhTay(c) {
   return null;
 }
 
-// Tên tầng để hiển thị: cỹt chạy qua nhiều tầng thì ghi "Tầng 1 → Mái"
+// Diện tích ván khuôn (m²) theo công thức, từ kích thước cấu kiện. Trả về null nếu không tính.
+//  - Dầm:  2 thành + đáy = L × (b + 2h'), h' = phần dầm lộ dưới sàn = V Revit / (b × L)
+//          giằng móng (tên có "GM" hoặc "giằng"): chỉ 2 thành, đáy nằm trên bê tông lót
+//  - Cột:  4 mặt = 2 × (b + h) × chiều cao cột
+//  - Sàn:  ván đáy = diện tích sàn; nền đổ trên đất (tên có "Nền") không cần ván đáy
+//  - Móng: 4 mặt bên = 2 × (a + b) × cao, đọc từ tên "M1 2400x2400x600"
+function vanKhuon(c) {
+  const ten = c.loai.toLowerCase();
+  if (c.nhom.indexOf("Dầm") === 0) {
+    const m = c.loai.match(/(\d+)\s*[xX×]\s*(\d+)/);
+    if (!m || !c.dai_m) return null;
+    const b = Number(m[1]) / 1000;
+    const hLo = c.thetich_m3 / (b * c.dai_m); // chiều cao phần dầm lộ ra (đã trừ phần nằm trong sàn)
+    if (/(^|[^a-z])gm|giằng/.test(ten)) return 2 * hLo * c.dai_m;
+    return c.dai_m * (b + 2 * hLo);
+  }
+  if (c.nhom === "Cột") {
+    let b = c.b_m, h = c.h_m;
+    if (!b || !h) {
+      const m = c.loai.match(/(\d+)\s*[xX×]\s*(\d+)/);
+      if (!m) return null;
+      b = Number(m[1]) / 1000; h = Number(m[2]) / 1000;
+    }
+    const cao = c.cao_m || c.dai_m;
+    if (!cao) return null;
+    return 2 * (b + h) * cao;
+  }
+  if (c.nhom === "Sàn") {
+    if (ten.indexOf("nền") >= 0) return 0;
+    return c.dientich_m2;
+  }
+  if (c.nhom === "Móng") {
+    const m = c.loai.match(/(\d+)\s*[xX×]\s*(\d+)\s*[xX×]\s*(\d+)/);
+    if (!m) return null;
+    return 2 * (Number(m[1]) + Number(m[2])) / 1000 * (Number(m[3]) / 1000);
+  }
+  return null;
+}
+
+// Tên tầng để hiển thị: cột chạy qua nhiều tầng thì ghi "Tầng 1 → Mái"
 function tenTang(c) {
   if (c.tang_cuoi && c.tang_dau && c.tang_cuoi !== c.tang_dau) return c.tang_dau + " → " + c.tang_cuoi;
   return c.tang;
@@ -99,7 +138,7 @@ function gomNhom(ds) {
     const khoa = c.nhom + "|" + c.loai + "|" + tenTang(c);
     let g = map.get(khoa);
     if (!g) {
-      g = { nhom: c.nhom, loai: c.loai, tang: c.tang, tangHienThi: tenTang(c), sl: 0, dai: 0, dientich: 0, thetich: 0, tinhTay: 0, coTinhTay: true };
+      g = { nhom: c.nhom, loai: c.loai, tang: c.tang, tangHienThi: tenTang(c), sl: 0, dai: 0, dientich: 0, thetich: 0, tinhTay: 0, coTinhTay: true, vanKhuon: 0, coVanKhuon: true };
       map.set(khoa, g);
     }
     g.sl += 1;
@@ -109,6 +148,9 @@ function gomNhom(ds) {
     const tt = thetichTinhTay(c);
     if (tt === null) g.coTinhTay = false;
     else g.tinhTay += tt;
+    const vk = vanKhuon(c);
+    if (vk === null) g.coVanKhuon = false;
+    else g.vanKhuon += vk;
   }
   const kq = Array.from(map.values());
   kq.sort(function (a, b) {
@@ -170,15 +212,16 @@ function ve() {
   dongHienTai = dong;
 
   // tổng chung
-  let tongSL = 0, tongDT = 0, tongTT = 0;
-  for (const g of dong) { tongSL += g.sl; tongDT += g.dientich; tongTT += g.thetich; }
+  let tongSL = 0, tongDT = 0, tongTT = 0, tongVK = 0;
+  for (const g of dong) { tongSL += g.sl; tongDT += g.dientich; tongTT += g.thetich; if (g.coVanKhuon) tongVK += g.vanKhuon; }
 
   // các thẻ tổng
   const the = document.getElementById("theTong");
   the.innerHTML = "";
   const cacThe = [
     [String(tongSL), "Số cấu kiện"],
-    [dinhDang(tongTT, 2) + " m³", "Tổng thể tích (Revit)"],
+    [dinhDang(tongTT, 2) + " m³", "Tổng thể tích bê tông (Revit)"],
+    [dinhDang(tongVK, 2) + " m²", "Tổng diện tích ván khuôn"],
   ];
   for (const t of cacThe) {
     const div = document.createElement("div");
@@ -237,6 +280,7 @@ function ve() {
     tr.appendChild(taoO(g.coTinhTay ? dinhDang(g.tinhTay, 2) : "–"));
     const lechLam = lech === null ? null : Math.round(lech * 10) / 10 + 0; // "+ 0" để -0 thành 0
     tr.appendChild(taoO(lechLam === null ? "–" : (lechLam > 0 ? "+" : "") + dinhDang(lechLam, 1)));
+    tr.appendChild(taoO(g.coVanKhuon ? dinhDang(g.vanKhuon, 2) : "–"));
     tb.appendChild(tr);
   }
   if (dong.length > 0) {
@@ -251,6 +295,7 @@ function ve() {
     tr.appendChild(taoO(dinhDang(tongTT, 2)));
     tr.appendChild(taoO(""));
     tr.appendChild(taoO(""));
+    tr.appendChild(taoO(dinhDang(tongVK, 2)));
     tb.appendChild(tr);
   }
 }
@@ -299,8 +344,8 @@ function xuatExcel() {
   thongbao.textContent = "";
   const lam = function (x) { return Math.round(x * 100) / 100; };
 
-  const bang = [["STT", "Nhóm", "Loại cấu kiện", "Tầng", "SL", "Tổng dài (m)", "Diện tích (m2)", "V Revit (m3)", "V tính tay (m3)", "Lệch (%)"]];
-  let tongSL = 0, tongDT = 0, tongTT = 0;
+  const bang = [["STT", "Nhóm", "Loại cấu kiện", "Tầng", "SL", "Tổng dài (m)", "Diện tích (m2)", "V Revit (m3)", "V tính tay (m3)", "Lệch (%)", "Ván khuôn (m2)"]];
+  let tongSL = 0, tongDT = 0, tongTT = 0, tongVK = 0;
   dongHienTai.forEach(function (g, i) {
     const lech = lechPhanTram(g);
     bang.push([
@@ -308,12 +353,13 @@ function xuatExcel() {
       lam(g.dai), lam(g.dientich), lam(g.thetich),
       g.coTinhTay ? lam(g.tinhTay) : null,
       lech === null ? null : Math.round(lech * 10) / 10 + 0,
+      g.coVanKhuon ? lam(g.vanKhuon) : null,
     ]);
-    tongSL += g.sl; tongDT += g.dientich; tongTT += g.thetich;
+    tongSL += g.sl; tongDT += g.dientich; tongTT += g.thetich; if (g.coVanKhuon) tongVK += g.vanKhuon;
   });
-  bang.push([null, "Tổng", null, null, tongSL, null, lam(tongDT), lam(tongTT), null, null]);
+  bang.push([null, "Tổng", null, null, tongSL, null, lam(tongDT), lam(tongTT), null, null, lam(tongVK)]);
 
-  const noiDung = taoXlsx(bang, [0, bang.length - 1], [6, 10, 38, 10, 8, 14, 14, 14, 16, 10]);
+  const noiDung = taoXlsx(bang, [0, bang.length - 1], [6, 10, 38, 10, 8, 14, 14, 14, 16, 10, 16]);
   const file = new Blob([noiDung], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
   const duongDan = URL.createObjectURL(file);
   const lienKet = document.createElement("a");
@@ -353,4 +399,4 @@ if (typeof document !== "undefined") {
   ve();
 }
 
-if (typeof module !== "undefined") module.exports = { chuanHoa, thetichTinhTay, locCauKien, gomNhom, lechPhanTram, tongTheoNhom };
+if (typeof module !== "undefined") module.exports = { chuanHoa, thetichTinhTay, vanKhuon, locCauKien, gomNhom, lechPhanTram, tongTheoNhom };

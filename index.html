@@ -54,12 +54,14 @@
               <th>V Revit (m³)</th>
               <th>V tính tay (m³)</th>
               <th>Lệch (%)</th>
+              <th>Ván khuôn (m²)</th>
             </tr>
           </thead>
           <tbody id="thanBang"></tbody>
         </table>
       </div>
       <p class="phu">V tính tay: dầm = rộng × cao × dài (đọc từ tên loại), sàn = diện tích × chiều dày (đọc từ tên loại). Dòng tô đỏ lệch hơn 10%. Cột = rộng × cao tiết diện × chiều cao từ chân đến đỉnh cột (cột chạy qua nhiều tầng được ghi "Tầng 1 → Mái"). Dầm lệch nhiều so với tính tay vì Revit trừ phần dầm chìm trong sàn (dầm 300x600 dưới sàn dày 120 chỉ tính cao 480). Móng và tường chưa đối chiếu được.</p>
+      <p class="phu"><b>Ván khuôn</b> (tính theo kích thước): dầm = dài × (rộng + 2 × cao phần lộ dưới sàn), giằng móng chỉ tính 2 thành; cột = chu vi tiết diện × chiều cao; sàn = diện tích đáy sàn (nền đổ trên đất không tính); móng = chu vi × chiều cao. Chưa trừ phần giao nhau giữa các cấu kiện (đầu dầm vào cột, đáy sàn trên dầm).</p>
       <button id="nutXuat">Xuất file Excel (.xlsx)</button>
       <p id="thongbao"></p>
     </div>
